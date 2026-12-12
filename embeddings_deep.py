@@ -3,9 +3,11 @@ from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from dotenv import load_dotenv
 import numpy as np
 
+
+
 load_dotenv()
 
-embeddings = DefaultEmbeddingFunction()
+embeddings_default = DefaultEmbeddingFunction()
 embedding_model = GoogleGenerativeAIEmbeddings(model="gemini-embedding-2")
 
 def basic_emebeddings():
@@ -59,7 +61,37 @@ def similarity_search():
         print(f"Similarity Score: {score}")
         print()
 
-    
+
+#caching
+def embedding_caching():
+    from langchain_classic.embeddings import CacheBackedEmbeddings
+    from langchain_classic.storage import LocalFileStore
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tempdir:
+        store = LocalFileStore(root_path=tempdir)
+
+        cache_embeddings = CacheBackedEmbeddings.from_bytes_store(
+            underlying_embeddings=embedding_model,
+            document_embedding_cache=store,
+            namespace="exercise"
+        )
+
+        text = "What is Reinforcement Learning?"
+
+        #First call = hits API
+        print("First Call (API):")
+        vector1 = cache_embeddings.embed_documents([text])
+        print(f" Embedded {len(vector1)}")
+
+
+        #First call = hits API
+        print("Secomd Call (API):")
+        vector2 = cache_embeddings.embed_documents([text])
+        print(f" Embedded {len(vector1)}")
+        
+        #verify Same results:
+        print(f"Same VEctors: {np.allclose(vector1[0], vector2[0])}")
 
 
 
@@ -68,4 +100,5 @@ def similarity_search():
 if __name__ == "__main__":
     # basic_emebeddings()
     # batch_embeddings()
-    similarity_search()
+    # similarity_search()
+    embedding_caching()
